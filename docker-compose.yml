@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Local PostgreSQL database (matches Supabase PostgreSQL 15)
+  postgres:
+    image: postgres:15-alpine
+    container_name: ervion-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Local Supabase stack (requires more resources)
+  # Uncomment if you need full Supabase locally (Auth, Storage, Realtime)
+  # supabase:
+  #   image: supabase/postgres:15.1.0.105
+  #   container_name: ervion-supabase
+  #   environment:
+  #     POSTGRES_PASSWORD: postgres
+  #     POSTGRES_DB: postgres
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - supabase_data:/var/lib/postgresql/data
+
+  # Optional: Prisma Studio for database browsing
+  # prisma-studio:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.prisma-studio
+  #   container_name: ervion-prisma-studio
+  #   ports:
+  #     - "5555:5555"
+  #   environment:
+  #     DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+volumes:
+  postgres_data:
+  # supabase_data:

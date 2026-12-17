@@ -1,0 +1,350 @@
+// Prisma Schema for ERVION Platform
+// Source: ADR-005 Database ORM Decision
+// Generated: 2026-12-17
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Use connection pooler for serverless
+  // directUrl = env("DATABASE_URL_DIRECT")
+}
+
+model User {
+  id                     String    @id @default(uuid()) @db.Uuid
+  email                  String    @unique
+  encryptedPassword      String    // Managed by Supabase Auth
+  emailConfirmedAt       DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  profile                Profile?
+  enrollments            Enrollment[]
+  assessments            AssessmentAttempt[]
+  gradedAttempts         AssessmentAttempt[] @relation("GradedAttempts")
+  certificates           Certificate[]
+  issuedCertificates     Certificate[] @relation("IssuedCertificates")
+  applications           InternshipApplication[]
+  notifications          Notification[]
+}
+
+model Profile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName    String
+  avatarUrl   String?
+  bio         String?
+  education   String?
+  skills      String[]
+  role        Role     @default(STUDENT)
+  timezone    String   @default("Asia/Kolkata")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([role])
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses     Course[]
+}
+
+model Course {
+  id            String       @id @default(uuid()) @db.Uuid
+  categoryId    String       @db.Uuid
+  category      Category     @relation(fields: [categoryId], references: [id])
+  title         String
+  slug          String       @unique
+  description   String
+  thumbnailUrl  String?
+  level         CourseLevel  @default(BEGINNER)
+  duration      Int?         // Estimated hours
+  isPublished   Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  sections      Section[]
+  enrollments   Enrollment[]
+  assessments   Assessment[]
+  certificates  Certificate[]
+
+  @@index([categoryId])
+  @@index([isPublished])
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model Section {
+  id          String   @id @default(uuid()) @db.Uuid
+  courseId    String   @db.Uuid
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons     Lesson[]
+
+  @@index([courseId])
+}
+
+model Lesson {
+  id              String         @id @default(uuid()) @db.Uuid
+  sectionId       String         @db.Uuid
+  section         Section        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  title           String
+  content         String         @db.Text // Markdown
+  videoUrl        String?        // YouTube/Vimeo URL
+  videoProvider   VideoProvider?
+  duration        Int?           // Seconds
+  sortOrder       Int            @default(0)
+  isFree          Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([sectionId])
+}
+
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
+model Enrollment {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @db.Uuid
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId      String           @db.Uuid
+  course        Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status        EnrollmentStatus @default(ACTIVE)
+  progress      Int              @default(0) // Percentage
+  enrolledAt    DateTime         @default(now())
+  completedAt   DateTime?
+
+  lessonProgress LessonProgress[]
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+model LessonProgress {
+  id            String   @id @default(uuid()) @db.Uuid
+  enrollmentId  String   @db.Uuid
+  enrollment    Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lessonId      String   @db.Uuid
+  completed     Boolean  @default(false)
+  completedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([enrollmentId, lessonId])
+}
+
+model Assessment {
+  id            String           @id @default(uuid()) @db.Uuid
+  courseId      String           @db.Uuid
+  course        Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  type          AssessmentType   @default(QUIZ)
+  passingScore  Int              @default(70) // Percentage
+  timeLimit     Int?             // Minutes
+  sortOrder     Int              @default(0)
+  maxAttempts   Int              @default(3)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  questions     Question[]
+  attempts      AssessmentAttempt[]
+
+  @@index([courseId])
+}
+
+enum AssessmentType {
+  QUIZ
+  ASSIGNMENT
+  PROJECT
+}
+
+model Question {
+  id            String       @id @default(uuid()) @db.Uuid
+  assessmentId  String       @db.Uuid
+  assessment    Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  type          QuestionType
+  text          String       @db.Text
+  options       Json?        // For multiple choice
+  correctAnswer Json?        // For auto-grading
+  points        Int          @default(1)
+  sortOrder     Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([assessmentId])
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  CODE
+}
+
+model AssessmentAttempt {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @db.Uuid
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessmentId  String           @db.Uuid
+  assessment    Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  answers       Json             // User's answers
+  score         Int?             // Percentage
+  status        AttemptStatus    @default(IN_PROGRESS)
+  startedAt     DateTime         @default(now())
+  submittedAt   DateTime?
+  gradedAt      DateTime?
+  graderId      String?          @db.Uuid
+  grader        User?            @relation("GradedAttempts", fields: [graderId], references: [id])
+
+  @@index([userId])
+  @@index([assessmentId])
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+  PASSED
+  FAILED
+}
+
+model Certificate {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @db.Uuid
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId             String?  @db.Uuid
+  course               Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  certificateNumber    String   @unique
+  issuedAt             DateTime @default(now())
+  verifiedAt           DateTime?
+  issuedById           String?  @db.Uuid
+  issuedBy             User?    @relation("IssuedCertificates", fields: [issuedById], references: [id])
+  issuedWithoutCourse  Boolean  @default(false)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([issuedById])
+}
+
+model Internship {
+  id            String        @id @default(uuid()) @db.Uuid
+  title         String
+  companyName   String
+  companyLogo   String?
+  location      String
+  type          InternshipType
+  duration      String        // e.g., "3 months"
+  stipend       String?       // e.g., "₹10,000/month"
+  description   String        @db.Text
+  requirements  String[]      // Skills, qualifications
+  applicationUrl String?      // External apply link
+  deadline      DateTime?
+  isPublished   Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  applications  InternshipApplication[]
+
+  @@index([isPublished])
+  @@index([deadline])
+}
+
+enum InternshipType {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+model InternshipApplication {
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @db.Uuid
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  internshipId  String            @db.Uuid
+  internship    Internship        @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  coverLetter   String?           @db.Text
+  resumeUrl     String?           // Supabase Storage URL
+  customAnswers Json?             // Answers to custom questions
+  status        ApplicationStatus @default(SUBMITTED)
+  submittedAt   DateTime          @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?           @db.Uuid
+
+  @@unique([userId, internshipId])
+  @@index([userId])
+  @@index([internshipId])
+  @@index([status])
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW_SCHEDULED
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+model Notification {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @db.Uuid
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  read      Boolean           @default(false)
+  createdAt DateTime          @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+enum NotificationType {
+  ENROLLMENT_CONFIRMED
+  LESSON_COMPLETED
+  COURSE_COMPLETED
+  ASSESSMENT_GRADED
+  CERTIFICATE_ISSUED
+  APPLICATION_SUBMITTED
+  APPLICATION_STATUS_CHANGED
+  SYSTEM
+}

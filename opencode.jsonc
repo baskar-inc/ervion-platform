@@ -1,0 +1,102 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "build",
+  "agents": {
+    "product-analyst": {
+      "mode": "subagent"
+    },
+    "architect": {
+      "mode": "subagent"
+    },
+    "database": {
+      "mode": "subagent"
+    },
+    "backend": {
+      "mode": "subagent"
+    },
+    "frontend": {
+      "mode": "subagent"
+    },
+    "qa": {
+      "mode": "subagent"
+    },
+    "security-reviewer": {
+      "mode": "subagent"
+    },
+    "devops": {
+      "mode": "subagent"
+    }
+  },
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npx *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pnpm *",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".env*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*supabase*db*push*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*supabase*db*reset*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*vercel*deploy*--prod*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "docker *",
+      "effect": "allow"
+    }
+  ]
+}

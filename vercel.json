@@ -1,8 +1,8 @@
 {
   "framework": "nextjs",
-  "buildCommand": "prisma generate && prisma migrate deploy && next build",
-  "devCommand": "pnpm run dev",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "prisma generate && (if [ \"$SKIP_PRISMA_MIGRATE\" = \"1\" ]; then echo \"Skipping migrations\"; else prisma migrate deploy; fi) && next build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm ci",
   "regions": ["iad1"],
   "functions": {
     "src/app/api/**/*.ts": {

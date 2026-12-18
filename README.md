@@ -209,4 +209,5 @@ opencode --session ses_xxxxxxxxxxxx
 
 ---
 
-*ERVION Technologies — Building with coordinated, verified, secure AI engineering.*
+*ERVION Technologies — Building with coordinated, verified, secure AI engineering.* 
+ 
